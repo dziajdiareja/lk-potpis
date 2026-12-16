@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Bezbednosni problem / Security vulnerability
+    url: https://github.com/dziajdiareja/lk-potpis/security/advisories/new
+    about: Prijavite privatno, ne u javnom issue-u. / Report privately, not in a public issue.
+  - name: Podrška za firme i organizacije / Support for organisations
+    url: mailto:hello@nemalena.com
+    about: Podrška, obuka i usluge. / Support, training and services.
