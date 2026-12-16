@@ -104,6 +104,9 @@ posle 15 minuta bez potpisivanja, aplikacija se odjavljuje sa kartice.
 Podešavanja i dnevnik potpisivanja su u
 `~/Library/Application Support/QESSigner/`.
 
+**[Detaljno uputstvo (na srpskom)](docs/UPUTSTVO.md)**: statusi fajlova,
+PIN, šta raditi kad nešto ne radi i česta pitanja.
+
 ### Bez garancije
 
 Aplikacija je besplatna i daje se **„takva kakva jeste“ (as is), bez ikakve
@@ -218,6 +221,9 @@ screen locks, when the Mac sleeps, and after 15 minutes without signing.
 
 Settings and the signing log are in
 `~/Library/Application Support/QESSigner/`.
+
+**[Full user guide (Serbian only)](docs/UPUTSTVO.md)**: file statuses, the
+PIN, troubleshooting and FAQ.
 
 ### Build from source
 
