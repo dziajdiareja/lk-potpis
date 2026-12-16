@@ -1,0 +1,19 @@
+# Direct dependencies, pinned to the versions the tests and the card test
+# ran on (2026-12-07). Python 3.12, arm64. Install:
+#   python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
+#
+# pyHanko 0.37 has the /W glyph-width bug worked around in fonts/ (see
+# fonts/README.md): re-check before upgrading it.
+pyHanko[pkcs11,opentype]==0.37.0
+pyhanko-certvalidator==0.32.0
+python-pkcs11==0.9.5
+cryptography==50.0.1
+pypdf==6.16.2
+fonttools==4.64.0
+uharfbuzz==0.55.0
+
+# GUI (M3). Only QtCore/QtGui/QtWidgets are used: PySide6-Essentials is
+# enough, and keeps the packaged app far smaller than the full PySide6
+# (which pulls in WebEngine).
+PySide6-Essentials==6.12.1
+pypdfium2==5.15.2

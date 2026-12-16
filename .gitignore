@@ -1,0 +1,28 @@
+# Environment and caches
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+
+# Personal data: never commit.
+# Real documents carry real signers' names and ID numbers.
+fixtures/
+# Anything signed with a real card embeds the holder's certificate,
+# including their personal number.
+**/*_potpisan*.pdf
+test_pdfs/batch_pull/
+test_pdfs/stamp_preview/
+Screenshot*.png
+
+# Leftovers from an interrupted signing run
+*.qessign-tmp
+
+# Packaging output
+packaging/build/
+packaging/dist/
+
+# Frozen copies of released builds (packaging/releases/<version>/)
+packaging/releases/
+
+# The card driver, built from source by packaging/build_driver.sh
+/vendor/
