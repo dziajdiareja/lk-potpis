@@ -10,6 +10,10 @@
 potpisivanje PDF fajlova ličnom kartom sa čipom. Više fajlova se potpisuje
 odjednom, uz jedan unos PIN-a. Radi bez interneta.
 
+Inspirisano projektom [srb-id-pkcs11](https://github.com/ubavic/srb-id-pkcs11)
+autora [Nikole Ubavića (@ubavic)](https://github.com/ubavic), na kome se
+aplikacija i zasniva za čitanje lične karte.
+
 ### Šta radi
 
 - Potpisuje više PDF fajlova (ili ceo folder) jednim unosom PIN-a, kvalifikovanim
@@ -124,6 +128,13 @@ Podrška, obuka i usluge za firme i organizacije: **hello@nemalena.com**
 Prijave grešaka i predlozi: [CONTRIBUTING.md](CONTRIBUTING.md). Bezbednosni
 problemi se prijavljuju privatno: [SECURITY.md](SECURITY.md).
 
+### Zahvalnost
+
+Hvala Nikoli Ubaviću ([@ubavic](https://github.com/ubavic)) na otvorenom
+PKCS#11 modulu za srpske lične karte
+([srb-id-pkcs11](https://github.com/ubavic/srb-id-pkcs11)). Bez njega ova
+aplikacija ne bi postojala, a bio je i njena inspiracija.
+
 ---
 
 ## English
@@ -131,6 +142,10 @@ problemi se prijavljuju privatno: [SECURITY.md](SECURITY.md).
 **QES potpisivanje** ("QES signing") is a free macOS app that signs PDF files
 with the qualified electronic signature on the Serbian ID card. It signs many
 files at once after a single PIN entry, and it works offline.
+
+Inspired by and built on [srb-id-pkcs11](https://github.com/ubavic/srb-id-pkcs11)
+by [Nikola Ubavić (@ubavic)](https://github.com/ubavic), which the app uses to
+read the ID card.
 
 ### What it does
 
@@ -288,3 +303,10 @@ Support, training and services for companies and organisations:
 
 Bug reports and proposals: [CONTRIBUTING.md](CONTRIBUTING.md). Security
 problems are reported privately: [SECURITY.md](SECURITY.md).
+
+### Acknowledgements
+
+Thanks to Nikola Ubavić ([@ubavic](https://github.com/ubavic)) for the
+open-source PKCS#11 module for Serbian ID cards
+([srb-id-pkcs11](https://github.com/ubavic/srb-id-pkcs11)). This app would not
+exist without it, and it was the app's inspiration.
