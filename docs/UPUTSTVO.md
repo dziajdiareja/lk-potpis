@@ -282,8 +282,8 @@ potpis na strani (ili isključite vidljiv potpis).“
 
 ### Pogrešan PIN
 
-Kartica dozvoljava samo nekoliko uzastopnih pogrešnih unosa PIN-a, a onda se
-**blokira**. Zato aplikacija **nikad sama ne pokušava ponovo**. Posle
+Posle **tri pogrešna unosa PIN-a kartica se blokira** (tako je kartica
+napravljena; to nije pravilo aplikacije). Zato aplikacija **nikad sama ne pokušava ponovo**. Posle
 pogrešnog PIN-a piše: „PIN nije prihvaćen. Aplikacija NE pokušava ponovo, da
 kartica ne bi bila blokirana. Proverite PIN pre sledećeg pokušaja.“
 
