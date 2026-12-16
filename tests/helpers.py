@@ -413,3 +413,79 @@ def validate(path: Path, root: x509.Certificate, *, strict=True):
                 "coverage": status.coverage.name, "field": sig.field_name,
                 "certs": len(sig.signed_data["certificates"]),
                 "subfilter": str(sig.sig_object.get("/SubFilter"))}
+
+
+def pdf_with_link(path: Path) -> Path:
+    """Two pages; page 2 carries a link whose destination is page 1, so the
+    annotations of page 1 can also be reached through the link."""
+    from pypdf import PdfWriter
+    from pypdf.annotations import Link
+
+    w = PdfWriter()
+    for _ in range(2):
+        w.add_blank_page(width=595, height=842)
+    w.add_annotation(page_number=1, annotation=Link(rect=(50, 50, 200, 80), target_page_index=0))
+    with open(path, "wb") as f:
+        w.write(f)
+    return path
+
+
+def lock_like_acrobat(pki, src: Path, dst: Path, *, first="Signature1", field="Signature2",
+                      lock="all", read_only=True, change=None) -> Path:
+    """A second signature as Acrobat writes it with "Lock document after
+    signing": in the same revision the earlier signed field `first` gets
+    the ReadOnly flag. lock: "all", "none", or a list of field names for
+    /Include. change(field_dict) edits the earlier field further."""
+    from asn1crypto import keys as asn1_keys
+    from pyhanko.pdf_utils import generic
+    from pyhanko.pdf_utils.incremental_writer import IncrementalPdfFileWriter
+    from pyhanko.sign import fields, signers
+    from pyhanko_certvalidator.registry import SimpleCertificateStore
+
+    signer = signers.SimpleSigner(
+        signing_cert=asn1(pki.sign_cert),
+        signing_key=asn1_keys.PrivateKeyInfo.load(pki.sign_key.private_bytes(
+            serialization.Encoding.DER, serialization.PrivateFormat.PKCS8,
+            serialization.NoEncryption())),
+        cert_registry=SimpleCertificateStore.from_certs([asn1(pki.intermediate), asn1(pki.root)]))
+    with open(src, "rb") as f:
+        w = IncrementalPdfFileWriter(f)
+        for ref in w.root["/AcroForm"]["/Fields"]:
+            fld = ref.get_object()
+            if fld.get("/T") == first:
+                if read_only:
+                    fld["/Ff"] = generic.NumberObject(int(fld.get("/Ff", 0)) | 1)
+                if change:
+                    change(fld)
+                w.mark_update(ref)
+        spec = None
+        if lock != "none":
+            mdp = (fields.FieldMDPSpec(fields.FieldMDPAction.ALL) if lock == "all"
+                   else fields.FieldMDPSpec(fields.FieldMDPAction.INCLUDE, fields=list(lock)))
+            spec = fields.SigFieldSpec(field, field_mdp_spec=mdp,
+                                       doc_mdp_update_value=fields.MDPPerm.NO_CHANGES)
+        meta = signers.PdfSignatureMetadata(
+            field_name=field, subfilter=fields.SigSeedSubFilter.ADOBE_PKCS7_DETACHED)
+        out = signers.PdfSigner(meta, signer=signer, new_field_spec=spec).sign_pdf(w)
+    dst.write_bytes(out.getvalue())
+    return dst
+
+
+def free_unused_object(src: Path, dst: Path) -> Path:
+    """Append an update whose xref frees, with generation 0, an object
+    number never used: harmless, and refused by pyHanko's strict reader
+    outside the first revision (seen in a contract Acrobat signed)."""
+    import re
+
+    data = src.read_bytes()
+    prev = int(re.findall(rb"startxref\s+(\d+)", data)[-1])
+    trailer = re.findall(rb"trailer\s*<<(.*?)>>\s*startxref", data, re.S)[-1]
+    size = int(re.search(rb"/Size\s+(\d+)", trailer).group(1))
+    root = re.search(rb"/Root\s+(\d+ \d+ R)", trailer).group(1)
+    if not data.endswith(b"\n"):
+        data += b"\n"
+    at = len(data)
+    data += (b"xref\n%d 1\n0000000000 00000 f\r\ntrailer\n<< /Size %d /Root %s /Prev %d >>\n"
+             b"startxref\n%d\n%%%%EOF\n" % (size, size + 1, root, prev, at))
+    dst.write_bytes(data)
+    return dst

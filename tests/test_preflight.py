@@ -21,8 +21,9 @@ from pyhanko.sign.fields import MDPPerm
 
 from qessign import batch, cli, preflight, resources
 from tests.helpers import (PIN, PKI, QCT_ESEAL, add_empty_locked_field, asn1, change_first_page,
-                           encrypted_pdf, hybrid_pdf, make_pdf, modify_after_signing,
-                           point_to_xref_stream, qc_statements, sign_like_eid_rs, tamper)
+                           encrypted_pdf, free_unused_object, hybrid_pdf, lock_like_acrobat,
+                           make_pdf, modify_after_signing, pdf_with_link, point_to_xref_stream,
+                           qc_statements, sign_like_eid_rs, tamper)
 
 pki = trust = None
 _home = None
@@ -181,6 +182,79 @@ class Locks(Base):
     def test_an_unsigned_locking_field_does_not_lock_yet(self):
         r = self.check(add_empty_locked_field(self.plain, self.d / "field.pdf"))
         self.assertEqual(r.status, "ready")
+
+
+class AcrobatLock(Base):
+    """Acrobat's "Lock document after signing" sets the ReadOnly flag on the
+    field already signed. Reachable through a link too, pyHanko called that
+    unexplained and the earlier signature looked modified (2026-12-16)."""
+
+    def setUp(self):
+        super().setUp()
+        self.first = self.signed("one.pdf", src=pdf_with_link(self.d / "link.pdf"), subfilter="adbe")
+
+    def second(self, **kw):
+        return self.check(lock_like_acrobat(pki, self.first, self.d / "two.pdf", **kw))
+
+    def test_read_only_flag_from_the_lock_is_not_a_change(self):
+        r = self.second()
+        self.assertEqual((r.status, r.label), ("locked", "Zaključan"))
+        self.assertEqual([(s.verdict, s.lock) for s in r.signatures], [("ok", None), ("ok", "no_changes")])
+
+    def test_same_lock_without_the_flag(self):
+        r = self.second(read_only=False)
+        self.assertEqual([s.verdict for s in r.signatures], ["ok", "ok"])
+
+    def test_any_other_change_to_the_signed_field_is_still_flagged(self):
+        from pyhanko.pdf_utils import generic
+
+        def move(fld):
+            fld["/Rect"] = generic.ArrayObject(generic.FloatObject(v) for v in (10, 10, 60, 30))
+
+        r = self.second(change=move)
+        self.assertEqual(r.signatures[0].verdict, "modified")
+        self.assertIn("posle ovog potpisa", r.signatures[0].reason)
+
+    def test_flag_without_a_lock_is_still_flagged(self):
+        r = self.second(lock="none")
+        self.assertEqual(r.signatures[0].verdict, "modified")
+
+    def test_flag_under_a_lock_that_leaves_the_field_out_is_still_flagged(self):
+        r = self.second(lock=["Drugo"])
+        self.assertEqual(r.signatures[0].verdict, "modified")
+
+
+class StructureFlaw(Base):
+    """pyHanko's strict reader refuses the file; signing it stays refused,
+    but a lenient read says what it is (2026-12-16: a contract Acrobat had
+    signed and locked was shown only as a structure error)."""
+
+    def setUp(self):
+        super().setUp()
+        self.flawed = free_unused_object(self.plain, self.d / "flawed.pdf")
+
+    def test_unsigned_file_suggests_saving_it_again(self):
+        r = self.check(self.flawed)
+        self.assertEqual((r.status, r.label, r.signable), ("error", "Greška", False))
+        self.assertIn("PdfStrictReadError", r.message)
+        self.assertIn("Save As", r.advice)
+
+    def test_signed_file_never_suggests_saving_it_again(self):
+        r = self.check(self.signed(src=self.flawed, strict=False))
+        self.assertEqual((r.status, r.label, r.signable), ("error", "Greška", False))
+        self.assertEqual([s.verdict for s in r.signatures], ["ok"])
+        self.assertIn("nemojte ponovo čuvati", r.advice)
+        self.assertIn("pošiljaoca", r.advice)
+        self.assertNotIn("sačuvajte kao novi fajl", r.advice)
+
+    def test_locked_file_is_reported_locked(self):
+        r = self.check(self.signed(src=self.flawed, strict=False, lock_fields=True,
+                                   permission=MDPPerm.NO_CHANGES))
+        self.assertEqual((r.status, r.label, r.signable), ("locked", "Zaključan", False))
+        self.assertEqual(r.signatures[-1].lock, "no_changes")
+        self.assertIn("zaključan", r.message)
+        self.assertIn("Uz to, PDF ima grešku u strukturi (PdfStrictReadError).", r.message)
+        self.assertIn("Lock document after signing", r.advice)
 
 
 class Damage(Base):

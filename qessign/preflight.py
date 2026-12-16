@@ -363,7 +363,8 @@ def _check_signature(sig, vc, trust: TrustStore, last: bool) -> SignatureReport:
     # answers only "does it chain to a trusted CA".
     either = KeyUsageConstraints(key_usage={"non_repudiation", "digital_signature"})
     try:
-        status = validate_pdf_signature(sig, vc, key_usage_settings=either)
+        status = validate_pdf_signature(sig, vc, key_usage_settings=either,
+                                        diff_policy=_diff_policy())
     except SignatureValidationError as e:
         rep.verdict, rep.reason = BROKEN, f"format potpisa nije podržan ({type(e).__name__})"
         return rep
@@ -440,7 +441,7 @@ def _changes_after(sig, status):
     whose xref section lies inside them. Revisions right after it that
     change nothing are skipped (`resaved`); pyHanko's diff analysis then
     judges everything from there to the end of the file."""
-    from pyhanko.sign.diff_analysis import (DEFAULT_DIFF_POLICY, DiffResult, ModificationLevel,
+    from pyhanko.sign.diff_analysis import (DiffResult, ModificationLevel,
                                             SuspiciousModification)
     from pyhanko.sign.validation.status import SignatureCoverageLevel
 
@@ -457,8 +458,8 @@ def _changes_after(sig, status):
     if k == total - 1:
         return ModificationLevel.NONE, True, k > base
     try:
-        diff = DEFAULT_DIFF_POLICY.review_file(sig.reader, k, field_mdp_spec=sig.fieldmdp,
-                                               doc_mdp=sig.docmdp_level)
+        diff = _diff_policy().review_file(sig.reader, k, field_mdp_spec=sig.fieldmdp,
+                                          doc_mdp=sig.docmdp_level)
     except Exception:
         return None, False, k > base
     level = diff.modification_level if isinstance(diff, DiffResult) else ModificationLevel.OTHER
@@ -467,6 +468,122 @@ def _changes_after(sig, status):
                      or isinstance(diff, SuspiciousModification)
                      or (docmdp is not None and level.value > docmdp.value))
     return level, docmdp_ok, k > base
+
+
+def _same(a, b) -> bool:
+    """Two raw PDF values from different revisions are the same value
+    (an indirect reference compared by object and generation number)."""
+    from pyhanko.pdf_utils import generic
+
+    if isinstance(a, generic.IndirectObject) or isinstance(b, generic.IndirectObject):
+        return (isinstance(a, generic.IndirectObject) and isinstance(b, generic.IndirectObject)
+                and (a.idnum, a.generation) == (b.idnum, b.generation))
+    if isinstance(a, dict) or isinstance(b, dict):
+        return (isinstance(a, dict) and isinstance(b, dict) and a.keys() == b.keys()
+                and all(_same(a.raw_get(k), b.raw_get(k)) for k in a))
+    if isinstance(a, list) or isinstance(b, list):
+        return (isinstance(a, list) and isinstance(b, list) and len(a) == len(b)
+                and all(_same(x, y) for x, y in zip(a, b)))
+    return a == b
+
+
+def _locks_added(old, new) -> list:
+    """(action, field names) of each field lock that comes into force in
+    `new`: a signature field signed in `new` but not in `old`, with a /Lock
+    dictionary or a FieldMDP reference in its signature."""
+    from pyhanko.pdf_utils import generic
+
+    out = []
+    with suppress(Exception):
+        for ref in new.root["/AcroForm"]["/Fields"]:
+            with suppress(Exception):
+                fld = ref.get_object()
+                if fld.get("/FT") != "/Sig" or "/V" not in fld:
+                    continue
+                with suppress(Exception):
+                    before = old(ref.reference)
+                    if isinstance(before, generic.DictionaryObject) and "/V" in before:
+                        continue          # signed already: not a new lock
+                specs = []
+                with suppress(Exception):
+                    specs.append(fld["/Lock"])
+                with suppress(Exception):
+                    for sigref in fld["/V"]["/Reference"]:
+                        with suppress(Exception):
+                            if sigref["/TransformMethod"] == "/FieldMDP":
+                                specs.append(sigref["/TransformParams"])
+                for spec in specs:
+                    with suppress(Exception):
+                        out.append((spec["/Action"], {str(n) for n in spec.get("/Fields", [])}))
+    return out
+
+
+class _AcrobatLockReadOnly:
+    """A diff rule for one harmless change Acrobat makes.
+
+    With "Lock document after signing", Acrobat sets the ReadOnly flag
+    (/Ff bit 1) on the signature fields already signed, in the revision of
+    the locking signature. pyHanko allows that change on the field's own
+    path, but not on other paths to the same object, such as a link
+    annotation whose destination is the page that lists the field; then it
+    calls the update unexplained and the earlier signature looked
+    "modified" (seen 2026-12-16, two signatures from Acrobat).
+
+    Approved everywhere, and only when all of these hold: the object is a
+    signature field, a top-level one, already signed in the older revision;
+    the only change is ReadOnly being set (other /Ff bits and every other
+    key unchanged); and a signature signed in the newer revision locks
+    fields with /All, or with /Include naming it, or /Exclude not naming it.
+    Anything else stays with pyHanko's own rules."""
+
+    def apply_qualified(self, old, new):
+        from pyhanko.pdf_utils import generic
+        from pyhanko.sign.diff_analysis import ModificationLevel, ReferenceUpdate
+
+        locks = _locks_added(old, new)
+        if not locks:
+            return
+        xrefs = old.reader.xrefs
+        for ref in new.explicit_refs_in_revision():
+            try:
+                if xrefs.get_historical_ref(ref, old.revision) is None:
+                    continue
+                before, after = old(ref), new(ref)
+            except Exception:
+                continue
+            if not (isinstance(before, generic.DictionaryObject)
+                    and isinstance(after, generic.DictionaryObject)):
+                continue
+            if (before.get("/FT") != "/Sig" or "/V" not in before or "/Parent" in before
+                    or "/T" not in before or "/Ff" not in after):
+                continue
+            rest = set(before.keys()) - {"/Ff"}
+            if rest != set(after.keys()) - {"/Ff"}:
+                continue
+            if not all(_same(before.raw_get(k), after.raw_get(k)) for k in rest):
+                continue
+            try:
+                was, now = int(before.get("/Ff", 0)), int(after["/Ff"])
+            except (TypeError, ValueError):
+                continue
+            if was & 1 or now != was | 1:
+                continue
+            name = str(before["/T"])
+            if any(action == "/All" or (action == "/Include" and name in names)
+                   or (action == "/Exclude" and name not in names) for action, names in locks):
+                yield ModificationLevel.LTA_UPDATES, ReferenceUpdate(ref)
+
+
+@lru_cache(maxsize=1)
+def _diff_policy():
+    """pyHanko's default diff policy plus _AcrobatLockReadOnly."""
+    from pyhanko.sign.diff_analysis import DEFAULT_DIFF_POLICY as d, StandardDiffPolicy
+
+    return StandardDiffPolicy(
+        global_rules=[*d.global_rules, _AcrobatLockReadOnly()], form_rule=d.form_rule,
+        reject_object_freeing=d.reject_object_freeing,
+        ignore_orphaned_objects=d.ignore_orphaned_objects,
+        ignore_identical_objects=d.ignore_identical_objects)
 
 
 def _signed_end(sig) -> int:
@@ -533,7 +650,7 @@ def _changes_nothing(sig, base: int, rev: int) -> bool:
 # --------------------------------------------------------------------------
 # the file
 # --------------------------------------------------------------------------
-def _open(path: Path, data: bytes):
+def _open(path: Path, data: bytes, trust: "TrustStore | None" = None):
     """(reader, None) or (None, Report) for files that cannot be signed.
 
     Opened strictly, as the worker opens it: a file only a lenient reader
@@ -547,16 +664,12 @@ def _open(path: Path, data: bytes):
         reader = PdfFileReader(io.BytesIO(data), strict=True)
     except Exception as strict_error:
         try:
-            PdfFileReader(io.BytesIO(data), strict=False).root
+            lenient = PdfFileReader(io.BytesIO(data), strict=False)
+            lenient.root
         except Exception:
             return None, Report(path, ERROR, "Fajl nije ispravan PDF ili je oštećen.",
                                 "Zatražite originalni fajl od pošiljaoca.")
-        return None, Report(path, ERROR,
-                            "PDF ima greške u strukturi, pa potpis ne bi mogao bezbedno da se doda "
-                            f"({type(strict_error).__name__}).",
-                            "Otvorite ga u Acrobat-u i sačuvajte kao novi fajl (Save As), pa probajte "
-                            "ponovo. Ne radite to sa dokumentom koji je već potpisan: time se gube "
-                            "postojeći potpisi.")
+        return None, _flawed(path, lenient, type(strict_error).__name__, trust)
     if reader.encrypted:
         if _opens_without_password(data):
             return None, Report(path, ENCRYPTED,
@@ -570,6 +683,37 @@ def _open(path: Path, data: bytes):
         # refuses to validate the signatures in it (worker.open_for_signing).
         reader = PdfFileReader(io.BytesIO(data), strict=False)
     return reader, None
+
+
+def _flawed(path, lenient, error: str, trust) -> Report:
+    """A file only the lenient reader accepts. Never signable (the worker
+    opens strictly and would fail after the PIN), but read leniently to say
+    what it is (seen 2026-12-16: a contract Acrobat signed and locked, with
+    a harmless xref flaw, reported only as a structure error):
+
+    - locked by a signature in it: the usual locked report, flaw noted;
+    - other signatures in it: an error, and never the advice to re-save it
+      (Save As drops the signatures); ask the sender for a good copy;
+    - no signatures: an error, with the advice to re-save it in Acrobat."""
+    flaw = f"PDF ima grešku u strukturi ({error}), pa potpis ne bi mogao bezbedno da se doda."
+    diag = None
+    with suppress(Exception):
+        diag = _check_open(path, lenient, trust or default_trust())
+    if diag is not None and diag.status == LOCKED:
+        diag.message = f"{diag.message} Uz to, PDF ima grešku u strukturi ({error})."
+        return diag
+    if diag is not None and diag.signatures:
+        diag.status, diag.message = ERROR, flaw
+        diag.advice = ("Dokument je već potpisan, pa ga nemojte ponovo čuvati (Save As): time se "
+                       "gube postojeći potpisi. Zatražite od pošiljaoca ispravno sačuvanu kopiju.")
+        return diag
+    if diag is None:
+        return Report(path, ERROR, flaw,
+                      "Ako dokument nije potpisan, otvorite ga u Acrobat-u i sačuvajte kao novi "
+                      "fajl (Save As), pa probajte ponovo. Ako je potpisan, zatražite od pošiljaoca "
+                      "ispravno sačuvanu kopiju: ponovnim čuvanjem gube se postojeći potpisi.")
+    return Report(path, ERROR, flaw, "Otvorite ga u Acrobat-u i sačuvajte kao novi fajl (Save As), "
+                  "pa probajte ponovo.", pages=diag.pages, trust_snapshot=diag.trust_snapshot)
 
 
 def _opens_without_password(data: bytes) -> bool:
@@ -597,7 +741,7 @@ def check(path, trust: TrustStore | None = None) -> Report:
 
 
 def _check_bytes(path, data, trust) -> Report:
-    reader, refused = _open(path, data)
+    reader, refused = _open(path, data, trust)
     if refused:
         return refused
     try:
