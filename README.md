@@ -121,6 +121,9 @@ nije povezano sa njima.
 Podrška, obuka i usluge za firme i organizacije: **hello@nemalena.com**
 ([nemalena.com](https://nemalena.com)).
 
+Prijave grešaka i predlozi: [CONTRIBUTING.md](CONTRIBUTING.md). Bezbednosni
+problemi se prijavljuju privatno: [SECURITY.md](SECURITY.md).
+
 ---
 
 ## English
@@ -282,3 +285,6 @@ Third-party components and their licences: `THIRD_PARTY_NOTICES.md`.
 
 Support, training and services for companies and organisations:
 **hello@nemalena.com** ([nemalena.com](https://nemalena.com)).
+
+Bug reports and proposals: [CONTRIBUTING.md](CONTRIBUTING.md). Security
+problems are reported privately: [SECURITY.md](SECURITY.md).

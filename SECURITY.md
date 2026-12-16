@@ -24,7 +24,8 @@ Opišite problem, verziju aplikacije i macOS-a i kako se problem ponavlja. Ne
 (ime, JMBG), osim ako to nije neophodno, i tada samo privatno.
 
 Odgovorićemo u razumnom roku. Aplikacija je besplatna i daje se bez garancije,
-pa ne možemo da obećamo rok za ispravku.
+pa ne možemo da obećamo rok za ispravku. Projekat nema program nagrada za
+prijavljene propuste (bug bounty) i ne plaća prijave.
 
 ## English
 
@@ -50,4 +51,5 @@ not send signed documents, certificates or screenshots with personal data
 (names, ID numbers) unless it is essential, and then only privately.
 
 We will answer within a reasonable time. The app is free and comes without
-warranty, so we cannot promise a deadline for a fix.
+warranty, so we cannot promise a deadline for a fix. There is no bug bounty
+programme and no payment for reports.
