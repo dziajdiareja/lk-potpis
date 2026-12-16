@@ -1,6 +1,6 @@
 # QES potpisivanje: uputstvo za korisnike
 
-Uputstvo važi za verziju 2.0.0. Nazivi dugmića, poruke i statusi navedeni su
+Uputstvo važi za verziju 2.0.1. Nazivi dugmića, poruke i statusi navedeni su
 tačno onako kako ih aplikacija prikazuje.
 
 ## Sadržaj

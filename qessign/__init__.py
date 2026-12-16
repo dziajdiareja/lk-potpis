@@ -15,4 +15,4 @@ Layout (milestone M1, no GUI yet):
   cli        command-line front end (python -m qessign)
 """
 
-__version__ = "2.0.0"
+__version__ = "2.0.1"

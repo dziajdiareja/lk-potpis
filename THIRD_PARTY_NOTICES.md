@@ -2,7 +2,7 @@
 
 QES potpisivanje is MIT-licensed (see `LICENSE`). The macOS app bundles the
 components below, each under its own licence. The versions are the ones the
-2.0.0 release is built with (`requirements.txt`, `requirements-build.txt`,
+2.0.1 release is built with (`requirements.txt`, `requirements-build.txt`,
 `packaging/build_driver.sh`). The licence of each Python package was read from
 its installed package metadata. The full licence texts are in `LICENSES/`, and
 the app carries a copy in `Contents/Resources/`.
@@ -44,7 +44,7 @@ Qt is a trademark of The Qt Company Ltd.
 | cryptography | 50.0.1 | Apache-2.0 OR BSD-3-Clause |
 | asn1crypto | 1.5.1 | MIT |
 | oscrypto | 1.3.0 | MIT |
-| pypdf | 6.16.2 | BSD-3-Clause |
+| pypdf | 6.21.4 | BSD-3-Clause |
 | fonttools | 4.64.0 | MIT |
 | uharfbuzz (includes HarfBuzz 14.2.1) | 0.55.0 | Apache-2.0; HarfBuzz under the "Old MIT" licence (`LICENSES/harfbuzz/`) |
 | pypdfium2 (includes PDFium) | 5.15.2 | BSD-3-Clause and Apache-2.0; PDFium and its build dependencies under their own licences (`LICENSES/pypdfium2/`) |
@@ -84,7 +84,7 @@ https://github.com/certifi/python-certifi.
 | PyInstaller bootloader | 6.22.3 | GPL-2.0-or-later with the PyInstaller bootloader exception, which allows distributing the bundled app under any licence (`LICENSES/pyinstaller/`) |
 
 The Python runtime and the three C libraries come from the Python
-installation the app is built with (Homebrew's `python@3.12` for the 2.0.0
+installation the app is built with (Homebrew's `python@3.12` for the 2.0.1
 release).
 
 ## Card driver

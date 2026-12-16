@@ -81,7 +81,7 @@ Uz svako izdanje na stranici Releases objavljen je SHA-256 kontrolni zbir DMG
 fajla. U aplikaciji Terminal:
 
 ```bash
-shasum -a 256 ~/Downloads/QES-potpisivanje-2.0.0.dmg
+shasum -a 256 ~/Downloads/QES-potpisivanje-2.0.1.dmg
 ```
 
 Ispisani niz mora biti potpuno isti kao objavljeni. Ako nije, nemojte otvarati
@@ -198,7 +198,7 @@ Each release on the Releases page lists the SHA-256 checksum of its DMG. In
 Terminal:
 
 ```bash
-shasum -a 256 ~/Downloads/QES-potpisivanje-2.0.0.dmg
+shasum -a 256 ~/Downloads/QES-potpisivanje-2.0.1.dmg
 ```
 
 The output must match the published value exactly. If it doesn't, don't open
