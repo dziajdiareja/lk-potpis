@@ -16,7 +16,7 @@ dokument bez vaše potvrde ili da izmeni potpisani fajl) **nemojte prijavljivati
 u javnom „issue“-u**. Prijavite ga privatno:
 
 - preko GitHub-ove privatne prijave: kartica **Security** → **Report a
-  vulnerability**, ili
+  vulnerability** ([direktan link](https://github.com/dziajdiareja/lk-potpis/security/advisories/new)), ili
 - e-poštom na **hello@nemalena.com**.
 
 Opišite problem, verziju aplikacije i macOS-a i kako se problem ponavlja. Ne
@@ -42,7 +42,7 @@ anything that could reveal the PIN, sign a document without your
 confirmation, or alter a signed file). Report them privately:
 
 - through GitHub's private reporting: the **Security** tab → **Report a
-  vulnerability**, or
+  vulnerability** ([direct link](https://github.com/dziajdiareja/lk-potpis/security/advisories/new)), or
 - by e-mail to **hello@nemalena.com**.
 
 Describe the problem, the app and macOS versions, and how to reproduce it. Do
