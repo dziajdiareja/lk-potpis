@@ -1,6 +1,6 @@
 # QES potpisivanje: uputstvo za korisnike
 
-Uputstvo važi za verziju 2.0.1. Nazivi dugmića, poruke i statusi navedeni su
+Uputstvo važi za verziju 2.0.2. Nazivi dugmića, poruke i statusi navedeni su
 tačno onako kako ih aplikacija prikazuje.
 
 ## Sadržaj
@@ -34,9 +34,10 @@ tačno onako kako ih aplikacija prikazuje.
   elektronsko potpisivanje**, i **PIN** za taj sertifikat.
   - Lična karta građana: testirano sa pravom karticom.
   - Lična karta za strance: podržana, ali još nije isprobana na pravoj kartici.
-  - Drugi uređaji (npr. USB token Pošte) još nisu podržani. Aplikacija može da
-    prikaže „Pošta CA (USB token)“ ako je na Macu instaliran njegov upravljački
-    program, ali takvo potpisivanje nije testirano.
+  - USB token Pošte: podržan od verzije 2.0.2 i isproban sa pravim tokenom.
+    Na Macu mora biti instaliran njegov upravljački program (SafeSign); tada
+    aplikacija prikazuje „Pošta CA (USB token)“.
+  - Drugi uređaji (npr. Halcom) još nisu podržani.
 
 Internet nije potreban. Aplikacija ne šalje dokumente ni podatke sa kartice
 nikuda.
@@ -137,6 +138,10 @@ ispod vidite detalje: status, objašnjenje, savet i spisak postojećih potpisa.
 
 Posle potpisivanja status postaje **Potpisan**, a ako potpisivanje nije
 uspelo, **Nije potpisan** (razlog je u detaljima, kao „Poslednji pokušaj: …“).
+Ako je autor dokument sertifikovao (a dozvolio potpisivanje), vaš potpis se
+dodaje bez prikaza na strani, a status glasi **Potpisan (bez vidljivog potpisa:
+dokument je sertifikovan)**. Vidljivi potpis bi autorov potpis označio kao
+izmenjen; nevidljivi potpis važi isto kao vidljivi.
 
 ### Kada je potrebna vaša potvrda
 

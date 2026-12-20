@@ -2,7 +2,7 @@
 
 QES potpisivanje is MIT-licensed (see `LICENSE`). The macOS app bundles the
 components below, each under its own licence. The versions are the ones the
-2.0.1 release is built with (`requirements.txt`, `requirements-build.txt`,
+2.0.2 release is built with (`requirements.txt`, `requirements-build.txt`,
 `packaging/build_driver.sh`). The licence of each Python package was read from
 its installed package metadata. The full licence texts are in `LICENSES/`, and
 the app carries a copy in `Contents/Resources/`.
@@ -84,7 +84,7 @@ https://github.com/certifi/python-certifi.
 | PyInstaller bootloader | 6.22.3 | GPL-2.0-or-later with the PyInstaller bootloader exception, which allows distributing the bundled app under any licence (`LICENSES/pyinstaller/`) |
 
 The Python runtime and the three C libraries come from the Python
-installation the app is built with (Homebrew's `python@3.12` for the 2.0.1
+installation the app is built with (Homebrew's `python@3.12` for the 2.0.2
 release).
 
 ## Card driver
@@ -110,9 +110,12 @@ change (documented in the script) so it can target an older macOS.
 
 `certs/` holds the public CA certificates of the MUP RS certification
 authority (Sertifikaciono telo MUP RS): MUP Root CA 4, MUP Gradjani CA 4 and
-MUP Stranci CA 4. They are published by the Ministry of Interior at
-http://ca.mup.gov.rs/ and are included so that signatures carry their full
-certificate chain. `trust/serbian_roots.pem` holds CA certificates taken from
+MUP Stranci CA 4, published by the Ministry of Interior at
+http://ca.mup.gov.rs/, and of the Pošta certification authority
+(Sertifikaciono telo Pošte): Pošta Srbije CA Root, Pošta Srbije CA 1,
+Pošta Srbije CA Root 2026 and Pošta Srbije CA 2, published at
+https://www.ca.posta.rs/ca-sertifikati/. They are included so that
+signatures carry their full certificate chain. `trust/serbian_roots.pem` holds CA certificates taken from
 the Republic of Serbia's Trusted List
 (https://www.mit.gov.rs/TrustedList/TSL-RS.xml). Public CA certificates are
 published to be distributed and relied on. This project is not affiliated

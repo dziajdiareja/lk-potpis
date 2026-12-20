@@ -71,11 +71,36 @@ class CertChoice(unittest.TestCase):
 
 class SigningChain(unittest.TestCase):
     """The CA certificates bundled for signing: citizens' and foreigners'
-    ID cards, both under MUP Root CA 4."""
+    ID cards, both under MUP Root CA 4, and Pošta's two qualified
+    hierarchies (CA 1 under CA Root, CA 2 under CA Root 2026)."""
+
+    def test_every_bundled_file_parses(self):
+        self.assertEqual(len(certs.load_ca_certs(resources.CERTS_DIR)), 7)
+
+    def test_posta_cas_chain_to_their_roots(self):
+        cas = certs.load_ca_certs(resources.CERTS_DIR)
+        by_cn = {certs.common_name(c): c for c in cas}
+        # SHA-256 as published on ca.posta.rs/ca-sertifikati (2026-12-20)
+        pinned = {
+            "Pošta Srbije CA Root":
+                "22a8f899545a367d5983fc48a5d58477b0fc112ca802f27d41c6b90daefabab7",
+            "Pošta Srbije CA 1":
+                "20ec0db0bc171a06a62a09d23f42c9cc96e83d8c4b9730da44ae831c4aeb6785",
+            "Pošta Srbije CA Root 2026":
+                "54eb0c2c8752028f57f7d507ee86c8664674e45640eb417f3deb3a2ee23ebde0",
+            "Pošta Srbije CA 2":
+                "9138f1cf70b0a19a3a55734bc8725a01f8711a1a1850f1ca2f66893d7c622851",
+        }
+        for cn, fp in pinned.items():
+            self.assertEqual(certs.sha256_hex(by_cn[cn]), fp, cn)
+        for ca, root in (("Pošta Srbije CA 1", "Pošta Srbije CA Root"),
+                         ("Pošta Srbije CA 2", "Pošta Srbije CA Root 2026")):
+            chain, missing = certs.build_chain(by_cn[ca], cas)
+            self.assertIsNone(missing, ca)
+            self.assertEqual(chain, [by_cn[root]], ca)
 
     def test_both_card_cas_chain_to_the_mup_root(self):
         cas = certs.load_ca_certs(resources.CERTS_DIR)
-        self.assertEqual(len(cas), 3)                   # every file parses
         by_cn = {c.subject.rfc4514_string().split(",")[0]: c for c in cas}
         root = by_cn["CN=MUP Root CA 4"]
         self.assertTrue(certs.issued_by(root, root))

@@ -15,7 +15,7 @@ body:
     attributes:
       label: Verzija aplikacije / App version
       description: Meni „Pomoć“ → „O aplikaciji QES potpisivanje“. / Help menu → About.
-      placeholder: "2.0.1"
+      placeholder: "2.0.2"
     validations:
       required: true
   - type: input

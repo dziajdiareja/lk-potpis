@@ -48,6 +48,7 @@ class Job:
     sha256: str | None = None
     certs_embedded: int | None = None
     stamp: dict | None = None        # {"page": 0-based, "box": [x1, y1, x2, y2]}
+    stamp_dropped: bool = False      # signed invisibly: the document is certified
     overwrite: bool = False
     expect: str | None = None        # sha256 the file had when it was checked
     tmp: Path | None = field(default=None, repr=False)
@@ -265,6 +266,7 @@ class SigningSession:
                         _finalize(job)
                         job.status, job.sha256 = SIGNED, ev["sha256"]
                         job.certs_embedded = ev.get("certs_embedded")
+                        job.stamp_dropped = bool(ev.get("stamp_dropped"))
                     except OSError as e:
                         job.status, job.kind = FAILED, "file"
                         job.error = f"signed, but could not move into place: {e}"

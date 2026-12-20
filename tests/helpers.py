@@ -415,6 +415,35 @@ def validate(path: Path, root: x509.Certificate, *, strict=True):
                 "subfilter": str(sig.sig_object.get("/SubFilter"))}
 
 
+def certification_status(path: Path, root: x509.Certificate) -> dict:
+    """pyHanko's verdict on the first (certifying) signature, including
+    whether what came after it is allowed by its DocMDP level."""
+    from asn1crypto import x509 as asn1_x509
+    from pyhanko.pdf_utils.reader import PdfFileReader
+    from pyhanko.sign.validation import validate_pdf_signature
+    from pyhanko_certvalidator import ValidationContext
+
+    trust = asn1_x509.Certificate.load(root.public_bytes(serialization.Encoding.DER))
+    with open(path, "rb") as f:
+        sig = PdfFileReader(f).embedded_signatures[0]
+        status = validate_pdf_signature(
+            sig, ValidationContext(trust_roots=[trust], allow_fetching=False,
+                                   revocation_mode="soft-fail"))
+        return {"intact": status.intact, "valid": status.valid, "docmdp_ok": status.docmdp_ok}
+
+
+def visible_rects(path: Path) -> list[bool]:
+    """For each signature, in order: does its widget take up room on the page."""
+    from pyhanko.pdf_utils.reader import PdfFileReader
+
+    out = []
+    with open(path, "rb") as f:
+        for sig in PdfFileReader(f).embedded_signatures:
+            rect = [float(v) for v in sig.sig_field.get("/Rect", [0, 0, 0, 0])]
+            out.append(rect[2] - rect[0] > 0 and rect[3] - rect[1] > 0)
+    return out
+
+
 def pdf_with_link(path: Path) -> Path:
     """Two pages; page 2 carries a link whose destination is page 1, so the
     annotations of page 1 can also be reached through the link."""

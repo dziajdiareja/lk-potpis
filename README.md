@@ -36,7 +36,8 @@ aplikacija i zasniva za čitanje lične karte.
 |---|---|
 | Lična karta građana (MUP, „MUP Gradjani CA 4“) | **testirano** sa pravom karticom |
 | Lična karta za strance (MUP, „MUP Stranci CA 4“) | podržano, **nije testirano** na pravoj kartici |
-| Ostali (npr. Pošta, Halcom, drugi tokeni) | još nisu podržani |
+| USB token Pošte („Pošta Srbije CA 1“ / „CA 2“), uz SafeSign upravljački program | **testirano** sa pravim tokenom (CA 1) |
+| Ostali (npr. Halcom, drugi tokeni) | još nisu podržani |
 
 ### Šta vam treba
 
@@ -85,7 +86,7 @@ Uz svako izdanje na stranici Releases objavljen je SHA-256 kontrolni zbir DMG
 fajla. U aplikaciji Terminal:
 
 ```bash
-shasum -a 256 ~/Downloads/QES-potpisivanje-2.0.1.dmg
+shasum -a 256 ~/Downloads/QES-potpisivanje-2.0.2.dmg
 ```
 
 Ispisani niz mora biti potpuno isti kao objavljeni. Ako nije, nemojte otvarati
@@ -171,7 +172,8 @@ The interface is in Serbian (Latin script).
 |---|---|
 | Serbian citizen ID card (MUP, "MUP Gradjani CA 4") | **tested** with a real card |
 | Serbian foreigner ID card (MUP, "MUP Stranci CA 4") | supported, **not tested** on a real card |
-| Others (e.g. Pošta, Halcom, other tokens) | not supported yet |
+| Pošta USB token ("Pošta Srbije CA 1" / "CA 2"), with the SafeSign driver | **tested** with a real token (CA 1) |
+| Others (e.g. Halcom, other tokens) | not supported yet |
 
 ### Requirements
 
@@ -216,7 +218,7 @@ Each release on the Releases page lists the SHA-256 checksum of its DMG. In
 Terminal:
 
 ```bash
-shasum -a 256 ~/Downloads/QES-potpisivanje-2.0.1.dmg
+shasum -a 256 ~/Downloads/QES-potpisivanje-2.0.2.dmg
 ```
 
 The output must match the published value exactly. If it doesn't, don't open

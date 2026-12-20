@@ -86,6 +86,7 @@ class Row:
     page: int | None = None           # per-file placement (0-based)
     box: tuple | None = None
     signed_out: Path | None = None
+    stamp_dropped: bool = False       # signed invisibly: the document is certified
     error: str | None = None
 
 
@@ -691,6 +692,9 @@ class MainWindow(QMainWindow):
         r = row.report
         if row.signed_out is not None:
             label, tone, tip = text.STATUS_SIGNED, "ok", str(row.signed_out)
+            if row.stamp_dropped:
+                label = f"{text.STATUS_SIGNED} (bez vidljivog potpisa)"
+                tip += "\n" + text.STAMP_DROPPED_WHY
         elif row.error:
             label, tone, tip = text.STATUS_FAILED, "danger", row.error
         elif r is None:
@@ -732,6 +736,9 @@ class MainWindow(QMainWindow):
         e = html.escape
         if row.signed_out is not None:
             body = f"<b>{text.STATUS_SIGNED}</b><br>{e(str(row.signed_out))}"
+            if row.stamp_dropped:
+                body = (f"<b>{text.STATUS_SIGNED} ({e(text.STAMP_DROPPED)})</b>"
+                        f"<br>{e(str(row.signed_out))}<br><i>{e(text.STAMP_DROPPED_WHY)}</i>")
         elif r is None:
             body = text.STATUS_CHECKING
         else:
@@ -1131,6 +1138,7 @@ class MainWindow(QMainWindow):
             return
         if kind == batch.SIGNED:
             row.signed_out, row.error = job.out, None
+            row.stamp_dropped = job.stamp_dropped
         elif kind == batch.FAILED and job.kind == "changed":
             self._recheck(row)
             return
@@ -1184,6 +1192,11 @@ class MainWindow(QMainWindow):
             elif stop.partition(": ")[0] in CERT_DATES:
                 stop = open_error_text(stop.partition(": ")[0], stop)
             lines.append(f"\nZaustavljeno: {stop}")
+        dropped = [j for j in jobs if j.status == batch.SIGNED and j.stamp_dropped]
+        if dropped:
+            lines.append("")
+            lines += [f"• {j.src.name}: potpisan ({text.STAMP_DROPPED})" for j in dropped[:10]]
+            lines.append(text.STAMP_DROPPED_WHY)
         failed = [j for j in jobs if j.status in (batch.FAILED, batch.NOT_ATTEMPTED)]
         if failed:
             lines.append("")

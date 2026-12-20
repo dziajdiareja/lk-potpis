@@ -20,7 +20,9 @@ Events (worker -> app), one per line on the worker's stdout:
   {"ev": "opened", "token", "pin_state", "cert", "chain"}
   {"ev": "logged_in", "cert", "chain", "key"}
   {"ev": "progress", "id"}
-  {"ev": "file_done", "id", "ok": true, "sha256", "certs_embedded", "field"}
+  {"ev": "file_done", "id", "ok": true, "sha256", "certs_embedded", "field",
+   "stamp_dropped": bool}   true: a stamp was asked for, but the document is
+                            certified (DocMDP), so the signature went in invisible
   {"ev": "file_done", "id", "ok": false, "kind": "file"|"session", "error"}
   {"ev": "session_lost", "id", "reason"}
   {"ev": "finished", "signed", "failed", "cancelled"}

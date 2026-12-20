@@ -54,6 +54,10 @@ WRONG_PIN = ("PIN nije prihvaćen. Aplikacija NE pokušava ponovo, da kartica ne
              "blokirana. Proverite PIN pre sledećeg pokušaja.")
 
 STATUS_SIGNED = "Potpisan"
+STAMP_DROPPED = "bez vidljivog potpisa: dokument je sertifikovan"
+STAMP_DROPPED_WHY = ("Autor je dokument sertifikovao, pa bi vidljivi potpis njegov potpis "
+                     "označio kao izmenjen. Zato je vaš potpis dodat bez prikaza na strani; "
+                     "važi isto kao vidljivi.")
 STATUS_CHECKING = "provera…"
 STATUS_FAILED = "Nije potpisan"
 

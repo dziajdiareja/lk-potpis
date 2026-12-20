@@ -402,6 +402,25 @@ class Window(unittest.TestCase):
         self.assertEqual(w.sign_btn.text(), "Potpiši")       # nothing left to sign
         self.assertEqual(list(self.docs.glob("*.qessign-tmp")) + list(self.docs.glob(".*qessign-tmp")), [])
 
+    def test_certified_file_is_signed_without_the_stamp_and_says_so(self):
+        make_pdf(self.docs / "a.pdf")
+        pki.sign_file(make_pdf(self.d / "c.pdf"), self.docs / "b_certified.pdf",
+                      certify=True, permission=MDPPerm.FILL_FORMS)
+        w = self.open_window()
+        self.add(w, self.docs)
+        self.click_page(w, 450, 100)
+        self.sign(w)
+        plain, cert = self.row(w, "a.pdf"), self.row(w, "b_certified.pdf")
+        self.assertEqual(plain.item.text(1), "Potpisan")
+        self.assertEqual(cert.item.text(1), "Potpisan (bez vidljivog potpisa)")
+        self.assertIn(text.STAMP_DROPPED_WHY, cert.item.toolTip(1))
+        w.files.setCurrentItem(cert.item)
+        self.assertIn(text.STAMP_DROPPED, w.detail.toHtml().replace("&quot;", '"'))
+        title, summary = self.messages[-1]
+        self.assertIn("Potpisano: 2", summary)
+        self.assertIn(f"• b_certified.pdf: potpisan ({text.STAMP_DROPPED})", summary)
+        self.assertNotIn("a.pdf:", summary)
+
     def test_stamp_box_lands_in_the_pdf(self):
         from pyhanko.pdf_utils.reader import PdfFileReader
 

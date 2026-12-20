@@ -94,6 +94,37 @@ def _free_field_name(writer) -> str:
     return f"Potpis{n}"
 
 
+def is_certified(writer) -> bool:
+    """A certification (DocMDP) signature is present.
+
+    pyHanko, and so preflight and the validators that follow it, rate a new
+    *visible* signature field after certification as a change the author
+    did not allow, so the certifying signature would then read "modified".
+    Where /P 1 forbids any change, preflight blocks the file before this;
+    with /P 2 or 3 signing is allowed, but only invisibly.
+    """
+    root = writer.root
+    try:
+        if "/DocMDP" in root["/Perms"]:
+            return True
+    except Exception:
+        pass
+    try:
+        stack = list(root["/AcroForm"]["/Fields"])
+    except Exception:
+        stack = []
+    while stack:
+        try:
+            field = stack.pop().get_object()
+            stack.extend(field.get("/Kids", []))
+            for ref in field["/V"].get_object().get("/Reference", []):
+                if ref.get_object().get("/TransformMethod") == "/DocMDP":
+                    return True
+        except Exception:
+            continue
+    return False
+
+
 def _sha256_file(path: Path) -> str:
     h = hashlib.sha256()
     with open(path, "rb") as f:
@@ -267,6 +298,8 @@ class Worker:
                 with io.BytesIO(data) as inf:
                     writer = open_for_signing(inf)
                     field = _free_field_name(writer)
+                    stamped = bool(job.get("stamp"))
+                    stamp_dropped = stamped and is_certified(writer)
                     meta = signers.PdfSignatureMetadata(
                         field_name=field,
                         subfilter=fields.SigSeedSubFilter.PADES,
@@ -275,7 +308,7 @@ class Worker:
                         contact_info=meta_in.get("contact") or None,
                     )
                     with open(tmp, "xb") as outf:
-                        if job.get("stamp"):
+                        if stamped and not stamp_dropped:
                             spec = fields.SigFieldSpec(
                                 sig_field_name=field, on_page=job["stamp"]["page"],
                                 box=tuple(job["stamp"]["box"]))
@@ -293,7 +326,8 @@ class Worker:
                     embedded = len(sig.signed_data["certificates"])
                 signed += 1
                 self.emit("file_done", id=jid, ok=True, field=field,
-                          sha256=_sha256_file(tmp), certs_embedded=embedded)
+                          sha256=_sha256_file(tmp), certs_embedded=embedded,
+                          stamp_dropped=stamp_dropped)
             except Exception as e:
                 failed += 1
                 error = f"{type(e).__name__}: {e}".rstrip(": ")

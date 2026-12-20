@@ -299,6 +299,9 @@ def cmd_sign(args):
             elif kind == batch.SIGNED:
                 ok(f"signed -> {job.out}")
                 info(f"certificates embedded: {job.certs_embedded}")
+                if job.stamp_dropped:
+                    info("no visible stamp: the document is certified (DocMDP), and a new "
+                         "visible field would mark the author's signature as modified")
             elif kind == batch.FAILED:
                 print(f"  FAIL  {job.error}")
 

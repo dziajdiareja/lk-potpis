@@ -18,7 +18,8 @@ from unittest import mock
 
 from qessign import batch, cli, resources, stamp
 from qessign import settings as settingsmod
-from tests.helpers import PIN, PKI, _usage, hybrid_pdf, make_pdf, sign_like_eid_rs, validate
+from tests.helpers import (PIN, PKI, _usage, certification_status, hybrid_pdf, make_pdf,
+                           sign_like_eid_rs, validate, visible_rects)
 
 pki = None
 _home = None
@@ -137,6 +138,56 @@ class HappyPath(Base):
             v = validate(j.out, pki.root, strict=False)
             self.assertEqual((v["field"], v["intact"], v["valid"], v["trusted"], v["coverage"]),
                              ("Potpis1", True, True, True, "ENTIRE_FILE"))
+
+    def test_certified_document_is_signed_without_the_stamp(self):
+        # A certified (DocMDP /P 2 or 3) document may be signed, but a new
+        # visible field would make the author's certifying signature read
+        # "modified". So the stamp is left out and the app is told.
+        from pyhanko.sign.fields import MDPPerm
+
+        plain = make_pdf(self.docs / "plain.pdf")
+        srcs = [pki.sign_file(make_pdf(self.d / f"c{p.value}.pdf"), self.docs / f"cert{p.value}.pdf",
+                              certify=True, permission=p)
+                for p in (MDPPerm.FILL_FORMS, MDPPerm.ANNOTATE)]
+        jobs, result = self.run_batch(self.token(), [plain] + srcs)
+        self.assertEqual((result["signed"], result["failed"]), (3, 0))
+        self.assertEqual([j.stamp_dropped for j in jobs], [False, True, True])
+        self.assertTrue(all(j.stamp for j in jobs))        # a stamp was asked for every one
+        self.assertEqual(visible_rects(jobs[0].out), [True])
+        for j in jobs[1:]:
+            self.assertEqual(visible_rects(j.out), [False, False])
+            first = certification_status(j.out, pki.root)
+            self.assertEqual(first, {"intact": True, "valid": True, "docmdp_ok": True})
+            v = validate(j.out, pki.root)
+            self.assertEqual((v["field"], v["intact"], v["valid"], v["trusted"], v["coverage"]),
+                             ("Potpis1", True, True, True, "ENTIRE_FILE"))
+
+    def test_is_certified_reads_perms_and_signature_references(self):
+        from pyhanko.pdf_utils.incremental_writer import IncrementalPdfFileWriter
+        from pyhanko.sign.fields import MDPPerm
+
+        from qessign.worker import is_certified
+
+        def check(path):
+            with open(path, "rb") as f:
+                return is_certified(IncrementalPdfFileWriter(f))
+
+        plain = make_pdf(self.d / "plain.pdf")
+        approval = pki.sign_file(plain, self.d / "approval.pdf")
+        certified = pki.sign_file(plain, self.d / "certified.pdf", certify=True,
+                                  permission=MDPPerm.FILL_FORMS)
+        self.assertEqual([check(plain), check(approval), check(certified)], [False, False, True])
+        # Either mark alone is enough: the /Perms entry, or the signature's DocMDP reference.
+        from pyhanko.pdf_utils import generic
+        with open(certified, "rb") as f:
+            w = IncrementalPdfFileWriter(f)
+            w.root["/Perms"] = generic.DictionaryObject()
+            w.update_root()
+            out = io.BytesIO()
+            w.write(out)
+        no_perms = self.d / "no_perms.pdf"
+        no_perms.write_bytes(out.getvalue())
+        self.assertTrue(check(no_perms))
 
     def test_no_stamp_is_invisible_but_valid(self):
         jobs, result = self.run_batch(self.token(), self.pdfs(1), stamped=False)
